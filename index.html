@@ -1,0 +1,361 @@
+<!DOCTYPE html> 
+<html lang="es">
+    <head> 
+        <meta charset="utf-8">
+        <title> "Chatbot ETSIE" </title>
+        <style>
+            * {
+                box-sizing: border-box;
+                margin: 0;
+                padding: 0;
+                font-family: 'Times New Roman', Times, serif;
+            }            
+
+            .contenedor {
+                width: 100%;
+                max-width: 460px;          
+                height: 85vh;              
+                background-color: #ffff;
+                border-radius: 16px;       
+                box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1); 
+                display: flex;
+                flex-direction: column;    
+                overflow: hidden;          
+                gap: 5px;
+            }
+            
+            .bajo{
+                display: inline-flex;  
+            }
+
+            .bajoEscribir{
+                padding: 5px 5px;
+                border-bottom: 1px solid red;
+                border: none;
+                align-items: flex-start;
+                width: 75%;
+                margin: 5px;
+                
+            }
+            .sendbtn{
+                background-color: rgb(246, 204, 204);
+                padding: 2px 2px;
+                cursor: pointer;
+                border-radius: 5px;
+                border-color: rgb(105, 4, 4);
+                width: 20%;
+            }
+
+            .burbuja {
+                max-width: 80%;              
+                padding: 12px 16px;
+                font-size: 14px;
+                line-height: 1.45;
+                background-color: rgb(184, 178, 178); 
+                color: rgb(0, 0, 0);
+                padding: 8px 12px;
+                border-radius: 10px;
+                align-self: flex-start; /* Lo empuja a la derecha */
+            }
+
+            .burbuja-bot {
+                max-width: 80%;              
+                padding: 12px 12px;
+                font-size: 14px;
+                background-color: black;
+                margin-top: 10px;
+                margin-bottom: 10px;
+                color: lightgray;
+                border-radius: 10px;
+                align-self: flex-end; /* Lo deja a la izquierda */
+            }
+
+            .burbuja-bot a {
+                color: #ff9aa8;
+                font-weight: bold;
+                display: inline-block;
+                margin-top: 6px;
+                text-decoration: underline;
+            }
+
+            body {
+                background-color: #f2dada; 
+                display: flex;
+                justify-content: center;   /*Centra horizontal*/
+                align-items: center;       /*CEntra vertical*/
+                height: 100vh;             
+            }
+        
+            .estado-linea {
+                font-size: 14px;
+                color: #045730;           
+                border: 2px solid #045730;
+                border-radius: 10px;
+                padding: 5px 5px;
+                background-color: #94ecc3;
+            }
+            #Mensajes{
+                flex: 1;
+                padding: 15px;
+                overflow-y: auto;
+                display: flex;
+                min-height: 0;
+                flex-direction: column;
+                gap: 10px;
+                background-color: #dce2e8;
+            }
+
+            .txtintro{
+                font-size: 16px;
+                color: rgb(36, 8, 8);  
+                gap:10px;
+                margin-bottom: 10px;
+                background-color: white;
+            }
+
+            .cabecera-chat{
+                margin-bottom: 1px;
+            }
+        
+        </style>
+
+    </head>
+
+    <body>
+        <div class="contenedor">
+            <div class="cabecera-chat">
+                <img src = "https://etsie.ugr.es/sites/centros/etsie/public/ficheros/documentos/identidad-visual-corporativa/ETSIE-UGR-03-01.jpg" width="200">
+                <div> <h2>Chatbot de movilidad de la ETSIE</h2> </div> 
+                <div id = "Intro" class="txtintro">
+                    <p>
+                    Este es un chatbot para resolver dudas sobre la movilidad en la ETSIE. Puedes preguntar lo que
+                    necesites al asistente personal.
+                    Ten en cuenta que la información en las convocatorias oficiales prevalecen, siendo el bot
+                    meramente informativo. Puedes contactarnos enviando un mail a etsie_movilidad@ugr.es
+                    </p>
+                </div>
+                 <span class="estado-linea"> ● Asistente virtual</span>
+
+            </div>        
+                            
+
+            <div id="Mensajes">
+                
+                <div class="burbuja-bot">
+                    ¡Hola! Soy el asistente de movilidad de la ETSIE. ¿En qué puedo ayudarte?
+                </div>
+            </div>
+            <div id ="TextoEscribir" class="bajo">
+                <input type="text" id="input-texto" placeholder="Escribe tu duda aquí..." class="bajoEscribir">
+                <button class="sendbtn" type="button" id="SendBtn">Enviar</button>
+            </div>   
+        </div>
+    
+    <script>
+
+        //Mostrar mensajes por pantalla
+        const zonaMensajes = document.getElementById("Mensajes");
+        const inputTexto = document.getElementById("input-texto");
+        const sendBtn = document.getElementById("SendBtn");
+
+        //Creamos una función con el tipo de burbuja (user o bot) 
+        //Y el texto dentro 
+        function crearBurbuja(texto, tipo_burbuja) {
+            const nuevaBurbuja = document.createElement("div");
+            nuevaBurbuja.className = tipo_burbuja;
+            nuevaBurbuja.innerText = texto;
+            nuevaBurbuja.id= tipo_burbuja;
+            zonaMensajes.appendChild(nuevaBurbuja);
+            // Baja el scroll automáticamente al último mensaje
+            zonaMensajes.scrollTop = zonaMensajes.scrollHeight;
+            return nuevaBurbuja;
+        }
+
+        //Creamos una función para gestionar el envío del mensaje
+        async function manejarEnvio() {
+            const texto = inputTexto.value.trim();
+            if (texto !== "") {
+                crearBurbuja(texto, "burbuja");
+                inputTexto.value = "";
+                const burbujabot = crearBurbuja("Procesando tu duda...", "burbuja-bot");
+                var respuestaIA = consultaIA(texto);
+                var respuestaFinal = respuestaIA.texto;
+
+                if (respuestaIA.enlace && respuestaIA.enlace.length > 0) {
+                    respuestaFinal += "\n\nEnlaces recomendados:";
+                }
+
+                burbujabot.innerText = respuestaFinal;
+
+                if (respuestaIA.enlace && respuestaIA.enlace.length > 0) {
+                    var indice = 0;
+                    for (let item of respuestaIA.enlace) {
+                        indice += 1;
+                        const salto = document.createElement("br");
+                        const link = document.createElement("a");
+                        link.href = item;
+                        link.target = "_blank";
+                        link.innerText = `Enlace número ${indice}`;
+                        burbujabot.appendChild(salto);
+                        burbujabot.appendChild(link);
+                    }
+                }
+                zonaMensajes.scrollTop = zonaMensajes.scrollHeight;
+            }
+        }
+
+        function envia_mensaje(tecla) {
+            if (tecla.key === "Enter") {
+                manejarEnvio();
+            }
+        }
+        
+        //si le da click a enviar, llamamos a envio
+        sendBtn.addEventListener("click", manejarEnvio);
+        //si le da a enter:
+        //mandamos la tecla que se pulse a la función y si es enter llamamos al envio   
+        inputTexto.addEventListener("keypress", envia_mensaje);
+
+        let baseConocimiento = [];
+
+        const urlExcel="https://docs.google.com/spreadsheets/d/e/2PACX-1vRFsOr7qR0lYMy5uWsDriKK5r0piWdvdMArx54GgofaOL6LwRi60DanyC11CiNfvKbKuBUthWVVs_GA/pub?gid=0&single=true&output=csv";
+       
+        async function getFuentes(){
+            const respuesta = await fetch(urlExcel);
+            const textoCSV = await respuesta.text();
+            const filas = leerTexto(textoCSV).slice(1); // Salta encabezados
+
+            baseConocimiento.length = 0; // Limpia el array inicial
+            filas.forEach(fila => {
+                if (fila.length >= 2 && fila[0] !== "") {
+                    var enlaces = fila[2] ? fila[2].replace(/"/g, "").split(/[;\n]+/).map(url => url.trim()).filter(Boolean) : [];
+                    baseConocimiento.push({
+                        keywords: normalizarTextoExcel(fila[0]),
+                        respuesta: fila[1].replace(/"/g, "").trim(),
+                        enlace: enlaces
+                    });
+                }
+            });
+        }
+        // Palabras comunes que ignoramos 
+        const stopwords = ["el", "la", "los", "las", "un", "una", "de", "del", "a", "al", "en", "y", "o", "como", "para", "por", "mi", "me"];
+
+      function normalizarTextoExcel(texto) {
+        if (!texto) return [];
+        return String(texto)
+            .toLowerCase()
+            .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+            .replace(/[¿?¡!.,:()]/g, "")
+            .split(/[;\n]+/)              //Separa por ';' o saltos de línea
+            .map(kw => kw.trim())         //quita espacios alrededor de cada palabra clave
+            .filter(kw => kw.length > 1); // Ignora elementos vacíos o de 1 letra
+        }
+
+        function normalizarTextoPregunta(texto) {
+            return texto
+                .toLowerCase()
+                .normalize("NFD").replace(/[\u0300-\u036f]/g, "") // Quita tildes
+                .replace(/[¿?¡!.,;:()]/g, "") // Quita signos de puntuación
+                .split(/\s+/) // Separa por espacios en un Array
+                .filter(palabra => palabra.length > 1 && !stopwords.includes(palabra)); // Filtra stopwords
+        }
+
+        window.onload = getFuentes;
+
+        function consultaIA(pregunta) {
+            const palabrasUsuario = normalizarTextoPregunta(pregunta);
+            let mejorOpcion = null;
+            let maxCoincidencias = 0;
+
+            for (let item of baseConocimiento) {
+                let puntos = 0;
+
+                for (let palabra of palabrasUsuario) {
+                    // Coincide si la palabra del usuario contiene la keyword (ej. "plazos" incluye "plazo")
+                    // o si la keyword contiene la palabra del usuario (ej. "certificado llegada" incluye "certificado")
+                    const coincide = item.keywords.some(kw => palabra.includes(kw) || kw.includes(palabra));
+                    if (coincide) {
+                        puntos++;
+                    }
+                }
+
+                if (puntos > maxCoincidencias) {
+                    maxCoincidencias = puntos;
+                    mejorOpcion = item;
+                }
+            }
+
+            if (mejorOpcion && maxCoincidencias >= 1) {
+                return {
+                    texto: mejorOpcion.respuesta,
+                    enlace: mejorOpcion.enlace,
+                    coincidencias: maxCoincidencias
+                }
+            }
+            // Respuesta por defecto si no entiende la pregunta
+            else{
+                salida = {
+                    texto: "No he encontrado información exacta sobre esas palabras clave. Por favor, contacta con la Subdirección de Internacionalización en etsie_movilidad@ugr.es. Puedes tambien consultar nuestras preguntas frecuentes en el primer enlace",
+                    enlace: ["https://etsie.ugr.es/movilidad/informacion-general/faq"],
+                    coincidencias: 0
+                };
+            } 
+
+            return salida;
+        }
+
+        function leerTexto(texto) {
+            const filas = [];
+            let filaActual = [];
+            let celdaActual = "";
+            let dentroDeComillas = false;
+
+            for (let i = 0; i < texto.length; i++) { //para cada caracter del texto
+                const char = texto[i];
+                const sigChar = texto[i + 1];
+
+                if (char === '"') {
+                    if (dentroDeComillas && sigChar === '"') {
+                        //Si ya había una comilla abierta, y la siguente es una comilla, es una comilla dentro de un texto
+                        celdaActual += '"';
+                        i++; 
+                    } 
+                    else { 
+                        // Si no estaba entre comillas -> inicia comillas (true). Si estaba -> fin comillas (false)
+                        dentroDeComillas = !dentroDeComillas;
+                    }
+                } 
+                else if (char === ',' && !dentroDeComillas) {
+                    // Fin de columna (coma no está dentro de comillas), la coma es el separeador del texto en Excel
+                    filaActual.push(celdaActual.trim());
+                    celdaActual = "";
+                } 
+                else if ((char === '\r' || char === '\n') && !dentroDeComillas) {
+                    // Fin de fila (ignora \r\n juntos)
+                    if (char === '\r' && sigChar === '\n') 
+                        i++;
+                    if (celdaActual !== "" || filaActual.length > 0) {
+                        filaActual.push(celdaActual.trim());
+                        filas.push(filaActual);
+                        filaActual = [];
+                        celdaActual = "";
+                    }
+                } 
+                else {
+                    celdaActual += char;
+                }
+            }
+
+            // Añade la última celda/fila si el archivo no termina en salto de línea
+            if (celdaActual !== "" || filaActual.length > 0) {
+                filaActual.push(celdaActual.trim());
+                filas.push(filaActual);
+            }
+
+            return filas;
+        }
+
+    </script>
+  </body>
+
+</html>
